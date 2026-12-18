@@ -1,0 +1,102 @@
+# Ambiente completo da F1. Antes de subir:
+#   1. ./infra/pki/gerar-ac-lab.sh   (cria a AC de laboratório e os certificados)
+#   2. cp .env.example .env          (e troque todas as senhas)
+#   3. docker compose up --build
+# Acesse https://acar.localhost (confie em infra/pki/saida/ca.crt no navegador ou no SO).
+
+name: consulta-ac-ar
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    entrypoint: ["/scripts/iniciar-com-tls.sh"]
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina no .env}
+      DB_MIGRATOR_PASSWORD: ${DB_MIGRATOR_PASSWORD:?defina no .env}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?defina no .env}
+      KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:?defina no .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/01-usuarios.sh:/docker-entrypoint-initdb.d/01-usuarios.sh:ro
+      - ./infra/postgres/iniciar-com-tls.sh:/scripts/iniciar-com-tls.sh:ro
+      - ./infra/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+      - ./infra/pki/saida/postgres-cadeia.crt:/certs/postgres-cadeia.crt:ro
+      - ./infra/pki/saida/postgres.key:/certs/postgres.key:ro
+    networks: [interna]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres"]
+      interval: 5s
+      retries: 20
+    # Sem "ports": o banco não é acessível de fora da rede do compose.
+
+  keycloak:
+    image: keycloak/keycloak:26.4
+    command: ["start", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak?sslmode=verify-full&sslrootcert=/certs/ca.crt
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?defina no .env}
+      KC_HTTP_ENABLED: "true"
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_HOSTNAME: https://acar.localhost/auth
+      KC_HOSTNAME_ADMIN: http://localhost:8081/auth
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?defina no .env}
+      LAB_USERS_PASSWORD: ${LAB_USERS_PASSWORD:?defina no .env}
+    volumes:
+      - ./infra/keycloak/realm-acar.json:/opt/keycloak/data/import/realm-acar.json:ro
+      - ./infra/pki/saida/ca.crt:/certs/ca.crt:ro
+    ports:
+      # Console de administração só no loopback da sua máquina, sem passar pelo Nginx.
+      - "127.0.0.1:8081:8080"
+    networks: [interna]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build: ./backend
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      DB_URL: jdbc:postgresql://postgres:5432/acar?sslmode=verify-full&sslrootcert=/certs/ca.crt
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD}
+      DB_MIGRATOR_PASSWORD: ${DB_MIGRATOR_PASSWORD}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET}
+      OIDC_ISSUER_URI: https://acar.localhost/auth/realms/acar
+    volumes:
+      - ./infra/pki/saida/ca.crt:/certs/ca.crt:ro
+    networks: [interna]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_started
+    # A API descobre o Keycloak na inicialização; se ele ainda não subiu, ela reinicia.
+    restart: on-failure
+
+  nginx:
+    build:
+      context: .
+      dockerfile: infra/nginx/Dockerfile
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./infra/pki/saida/acar.localhost-cadeia.crt:/certs/acar.localhost-cadeia.crt:ro
+      - ./infra/pki/saida/acar.localhost.key:/certs/acar.localhost.key:ro
+    networks:
+      interna:
+        # A API e o navegador usam o mesmo endereço do Keycloak (https://acar.localhost/auth),
+        # então o "iss" do token confere nos dois lados.
+        aliases: [acar.localhost]
+    depends_on: [api, keycloak]
+
+networks:
+  interna:
+
+volumes:
+  pgdata:

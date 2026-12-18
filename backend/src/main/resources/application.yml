@@ -1,0 +1,71 @@
+spring:
+  application:
+    name: consulta-ac-ar
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    # Usuário da aplicação: só SELECT/INSERT/UPDATE nas tabelas; não cria nem apaga esquema.
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/acar}
+    username: ${DB_APP_USER:acar_app}
+    password: ${DB_APP_PASSWORD:}
+    hikari:
+      maximum-pool-size: 10
+  flyway:
+    # Migração roda com outro usuário, dono do esquema (ADR 0006).
+    user: ${DB_MIGRATOR_USER:acar_migrator}
+    password: ${DB_MIGRATOR_PASSWORD:}
+    locations: classpath:db/migration
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  data:
+    web:
+      pageable:
+        max-page-size: 50
+  security:
+    oauth2:
+      client:
+        registration:
+          keycloak:
+            client-id: ${OIDC_CLIENT_ID:acar-bff}
+            client-secret: ${OIDC_CLIENT_SECRET:}
+            scope: openid,profile
+        provider:
+          keycloak:
+            issuer-uri: ${OIDC_ISSUER_URI:https://acar.localhost/auth/realms/acar}
+            user-name-attribute: preferred_username
+
+server:
+  # O TLS termina no Nginx (ADR 0005); a API confia nos cabeçalhos X-Forwarded-* dele.
+  forward-headers-strategy: framework
+  error:
+    include-stacktrace: never
+    include-message: never
+  servlet:
+    session:
+      timeout: 15m
+      cookie:
+        name: ACAR_SESSION
+        http-only: true
+        secure: true
+        same-site: strict
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+  flyway:
+    locations: classpath:db/migration,classpath:db/dev
