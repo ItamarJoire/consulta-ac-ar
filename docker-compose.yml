@@ -1,6 +1,6 @@
 # Ambiente completo da F1. Antes de subir:
 #   1. ./infra/pki/gerar-ac-lab.sh   (cria a AC de laboratório e os certificados)
-#   2. cp .env.example .env          (e troque todas as senhas)
+#   2. cp .env.example .env          (e preencha todas as senhas)
 #   3. docker compose up --build
 # Acesse https://acar.localhost (confie em infra/pki/saida/ca.crt no navegador ou no SO).
 

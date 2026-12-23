@@ -33,7 +33,7 @@ Pré-requisitos: Docker com Compose, OpenSSL e um shell bash (no Windows, Git Ba
 # 1. Crie a AC de laboratório e os certificados (ficam em infra/pki/saida, fora do Git)
 ./infra/pki/gerar-ac-lab.sh
 
-# 2. Crie o .env e troque TODAS as senhas
+# 2. Crie o .env e preencha TODAS as senhas (ex.: openssl rand -hex 16)
 cp .env.example .env
 
 # 3. Suba tudo
