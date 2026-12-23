@@ -1,0 +1,99 @@
+{
+  "realm": "acar",
+  "enabled": true,
+  "displayName": "Consulta AC/AR (laboratório)",
+  "sslRequired": "all",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": false,
+  "bruteForceProtected": true,
+  "failureFactor": 5,
+  "permanentLockout": false,
+  "maxFailureWaitSeconds": 900,
+  "passwordPolicy": "length(12) and notUsername and notEmail and passwordHistory(3)",
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 900,
+  "ssoSessionMaxLifespan": 28800,
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA256",
+  "otpPolicyDigits": 6,
+  "otpPolicyPeriod": 30,
+  "roles": {
+    "realm": [
+      { "name": "OPERADOR", "description": "Cadastra e edita AC/AR" },
+      { "name": "GESTOR", "description": "Credencia, suspende e descredencia" },
+      { "name": "AUDITOR", "description": "Consulta a trilha de auditoria" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "acar-bff",
+      "name": "API Consulta AC/AR (BFF)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${OIDC_CLIENT_SECRET}",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": false,
+      "redirectUris": ["https://acar.localhost/login/oauth2/code/keycloak"],
+      "webOrigins": ["https://acar.localhost"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "https://acar.localhost/"
+      },
+      "protocolMappers": [
+        {
+          "name": "papeis-no-id-token",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "roles",
+            "multivalued": "true",
+            "jsonType.label": "String",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "operador",
+      "email": "operador@lab.invalid",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Operador",
+      "lastName": "Laboratório",
+      "realmRoles": ["OPERADOR"],
+      "requiredActions": ["CONFIGURE_TOTP"],
+      "credentials": [{ "type": "password", "value": "${LAB_USERS_PASSWORD}", "temporary": true }]
+    },
+    {
+      "username": "gestor",
+      "email": "gestor@lab.invalid",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Gestor",
+      "lastName": "Laboratório",
+      "realmRoles": ["GESTOR"],
+      "requiredActions": ["CONFIGURE_TOTP"],
+      "credentials": [{ "type": "password", "value": "${LAB_USERS_PASSWORD}", "temporary": true }]
+    },
+    {
+      "username": "auditor",
+      "email": "auditor@lab.invalid",
+      "emailVerified": true,
+      "enabled": true,
+      "firstName": "Auditor",
+      "lastName": "Laboratório",
+      "realmRoles": ["AUDITOR"],
+      "requiredActions": ["CONFIGURE_TOTP"],
+      "credentials": [{ "type": "password", "value": "${LAB_USERS_PASSWORD}", "temporary": true }]
+    }
+  ]
+}

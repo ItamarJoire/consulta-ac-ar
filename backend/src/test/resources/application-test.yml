@@ -1,0 +1,4 @@
+spring:
+  flyway:
+    user: test
+    password: test

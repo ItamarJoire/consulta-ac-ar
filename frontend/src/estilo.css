@@ -1,0 +1,25 @@
+:root { font-family: system-ui, sans-serif; color: #1b1b1b; background: #f7f7f5; }
+body { margin: 0; }
+.topo { display: flex; justify-content: space-between; align-items: center; padding: 12px 24px; background: #12355b; color: #fff; }
+.topo a { color: #fff; }
+.marca { font-weight: 600; text-decoration: none; }
+.marca span { font-weight: 400; opacity: .7; font-size: .85em; }
+.usuario { display: flex; gap: 12px; align-items: center; }
+main { max-width: 1040px; margin: 24px auto; padding: 0 24px; }
+.abas { display: flex; gap: 8px; margin-bottom: 16px; }
+.abas button.ativa { background: #12355b; color: #fff; }
+.filtros { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+input, select, textarea, button, .botao { font: inherit; padding: 6px 10px; border: 1px solid #bbb; border-radius: 6px; background: #fff; color: inherit; }
+.topo .botao { color: #12355b; }
+button, .botao { cursor: pointer; text-decoration: none; }
+table { width: 100%; border-collapse: collapse; background: #fff; }
+th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e3e3e3; }
+.status { padding: 2px 8px; border-radius: 10px; font-size: .85em; background: #eee; }
+.status.CREDENCIADA { background: #dcf1e2; }
+.status.SUSPENSA { background: #fff1cc; }
+.status.DESCREDENCIADA, .status.EXTINTA { background: #f9dcdc; }
+.erro { color: #a40000; }
+.ficha { display: grid; grid-template-columns: 160px 1fr; gap: 6px 16px; }
+.ficha dt { color: #666; }
+.gestor { display: grid; gap: 8px; max-width: 480px; padding: 16px; background: #fff; border: 1px solid #ddd; border-radius: 8px; margin: 16px 0; }
+.paginacao { display: flex; gap: 12px; align-items: center; margin-top: 12px; }
